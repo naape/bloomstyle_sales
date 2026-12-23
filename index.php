@@ -30,11 +30,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $where  = [];
 $params = [];
 if (isset($filters['q'])) {
-    $where[] = '(s.order_no LIKE ? OR s.invoice_no LIKE ? OR s.waybill_no LIKE ? OR s.customer_name LIKE ? OR s.mobile LIKE ? OR s.address LIKE ? OR s.city LIKE ?
+    $where[] = '(s.order_no LIKE ? OR s.online_order_no LIKE ? OR s.invoice_no LIKE ? OR s.waybill_no LIKE ? OR s.customer_name LIKE ? OR s.mobile LIKE ? OR s.address LIKE ? OR s.city LIKE ?
                  OR EXISTS (SELECT 1 FROM sale_items si JOIN items i ON i.id = si.item_id
                             WHERE si.sale_id = s.id AND (i.code LIKE ? OR i.description LIKE ? OR si.item_no LIKE ?
                                   OR (i.code = ? AND CONCAT(\', \', si.item_no, \',\') LIKE ?))))';
-    array_push($params, ...array_fill(0, 10, '%' . $filters['q'] . '%'));
+    array_push($params, ...array_fill(0, 11, '%' . $filters['q'] . '%'));
     // A full code such as PHL9-101 finds the sale that has piece 101 of PHL9.
     $split = preg_match('/^(.+)-([^-]+)$/', $filters['q'], $part);
     array_push($params, $split ? $part[1] : '', $split ? '%, ' . addcslashes($part[2], '%_\\') . ',%' : '');
@@ -157,6 +157,7 @@ $tab_link  = fn(string $status) => '?' . h(http_build_query(($status ? ['status'
                     <td class="nowrap">
                         <?php if ($row['invoice_no'] !== null): ?><span class="strong"><?= h($row['invoice_no']) ?></span><?php else: ?><span class="no-invoice">No invoice</span><?php endif; ?>
                         <?php if ($row['order_no'] !== null): ?><small>Order <?= h($row['order_no']) ?></small><?php endif; ?>
+                        <?php if ($row['online_order_no'] !== null): ?><small>Online order <?= h($row['online_order_no']) ?></small><?php endif; ?>
                         <small><?= $row['waybill_no'] !== '' ? h($row['waybill_no']) : 'No waybill' ?></small>
                     </td>
                     <td class="wide">

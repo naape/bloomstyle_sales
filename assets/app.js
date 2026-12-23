@@ -146,7 +146,17 @@ if (form?.dataset.entry === 'sale') {
     const showProvince = () => { form.elements.province.value = district.selectedOptions[0]?.dataset.province ?? ''; };
     district.addEventListener('change', showProvince);
 
+    // A Web sale needs its online order number.
+    const onlineOrder = byId('online-order');
+    const showOnlineOrder = () => {
+        const web = form.elements.referral_type.value === 'Web';
+        onlineOrder.hidden = !web;
+        form.elements.online_order_no.required = web;
+    };
+    form.querySelectorAll('[name="referral_type"]').forEach((radio) => radio.addEventListener('change', showOnlineOrder));
+
     showProvince();
+    showOnlineOrder();
     allLines().forEach(showItem);
     updateTotals();
 }

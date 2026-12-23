@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS sales (
     date            DATE          NOT NULL,
     order_no        VARCHAR(50)   NULL UNIQUE,
     invoice_no      VARCHAR(50)   NULL UNIQUE,
+    online_order_no VARCHAR(50)   NULL UNIQUE,
     waybill_no      VARCHAR(50)   NOT NULL DEFAULT '',
     customer_name   VARCHAR(255)  NOT NULL,
     address         VARCHAR(255)  NOT NULL DEFAULT '',

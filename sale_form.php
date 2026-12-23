@@ -11,7 +11,7 @@ $form = [
     'id' => 0, 'date' => date('Y-m-d'), 'order_no' => '', 'invoice_no' => '', 'waybill_no' => '', 'customer_name' => '',
     'address' => '', 'mobile' => '',
     'city' => '', 'district' => '', 'delivery_charge' => '0', 'status' => STATUSES[0],
-    'referral_type' => '', 'cash_status' => CASH_STATUSES[0],
+    'referral_type' => '', 'online_order_no' => '', 'cash_status' => CASH_STATUSES[0],
 ];
 $lines = [$blank_line];
 
@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Enter a valid date.';
     }
     if (mb_strlen($form['order_no']) > 50 || mb_strlen($form['invoice_no']) > 50 || mb_strlen($form['waybill_no']) > 50
+        || mb_strlen($form['online_order_no']) > 50
         || mb_strlen($form['customer_name']) > 255 || mb_strlen($form['address']) > 255
         || mb_strlen($form['mobile']) > 50 || mb_strlen($form['city']) > 100) {
         $errors[] = 'One of the fields is too long.';
@@ -138,6 +139,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!in_array($form['referral_type'], REFERRAL_TYPES, true)) {
         $errors[] = 'Select a referral type.';
     }
+    // Only a Web sale has an online order number.
+    if ($form['referral_type'] !== 'Web') {
+        $form['online_order_no'] = '';
+    } elseif ($form['online_order_no'] === '') {
+        $errors[] = 'Enter the online order number.';
+    } else {
+        $duplicate = db()->prepare('SELECT 1 FROM sales WHERE online_order_no = ? AND id <> ?');
+        $duplicate->execute([$form['online_order_no'], $form['id']]);
+        if ($duplicate->fetchColumn()) {
+            $errors[] = "Online order number {$form['online_order_no']} already exists.";
+        }
+    }
     if (!in_array($form['cash_status'], CASH_STATUSES, true)) {
         $errors[] = 'Select a cash received status.';
     }
@@ -148,7 +161,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $form['invoice_no'] !== '' ? $form['invoice_no'] : null, $form['waybill_no'], $form['customer_name'],
             $form['address'], $form['mobile'], $form['city'],
             $form['district'], DISTRICTS[$form['district']], $delivery,
-            $form['status'], $form['referral_type'], $form['cash_status'],
+            $form['status'], $form['referral_type'], $form['online_order_no'] !== '' ? $form['online_order_no'] : null,
+            $form['cash_status'],
         ];
         // A line keeps the cost it was sold at; a changed item cost must not rewrite past profit.
         $sold_costs = [];
@@ -159,14 +173,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sold_costs = array_column($find->fetchAll(), 'unit_cost', 'item_id');
             db()->prepare('UPDATE sales SET date = ?, order_no = ?, invoice_no = ?, waybill_no = ?, customer_name = ?, address = ?, mobile = ?, city = ?,
                            district = ?, province = ?, delivery_charge = ?, status = ?, referral_type = ?,
-                           cash_status = ? WHERE id = ?')
+                           online_order_no = ?, cash_status = ? WHERE id = ?')
                 ->execute([...$values, $form['id']]);
             db()->prepare('DELETE FROM sale_items WHERE sale_id = ?')->execute([$form['id']]);
             $sale_id = $form['id'];
         } else {
             db()->prepare('INSERT INTO sales (date, order_no, invoice_no, waybill_no, customer_name, address, mobile, city, district, province,
-                           delivery_charge, status, referral_type, cash_status)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                           delivery_charge, status, referral_type, online_order_no, cash_status)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                 ->execute($values);
             $sale_id = (int) db()->lastInsertId();
         }
@@ -187,6 +201,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('index.php');
     }
     $form = array_intersect_key($sale, $form);
+    $form['online_order_no'] ??= '';
 
     $find = db()->prepare('SELECT item_id, item_no, qty, unit_price FROM sale_items WHERE sale_id = ? ORDER BY id');
     $find->execute([$sale['id']]);
@@ -259,6 +274,9 @@ show_errors($errors);
                 <span class="field-label">Referral type</span>
                 <?= chips('referral_type', REFERRAL_TYPES, $form['referral_type']) ?>
             </div>
+            <label id="online-order"<?= $form['referral_type'] === 'Web' ? '' : ' hidden' ?>>Online order number
+                <input name="online_order_no" maxlength="50" value="<?= h($form['online_order_no']) ?>" autocomplete="off"<?= $form['referral_type'] === 'Web' ? ' required' : '' ?>>
+            </label>
         </section>
 
         <section class="card">

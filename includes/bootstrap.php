@@ -12,7 +12,7 @@ session_start([
 ]);
 
 const STATUSES       = ['In progress', 'Handed to Delivery', 'Rescheduled', 'Delivered', 'Cancelled', 'Returned'];
-const REFERRAL_TYPES = ['WhatsApp', 'Messenger', 'Facebook', 'Instagram', 'Daraz', 'Contacts', 'Direct', 'Not recorded'];
+const REFERRAL_TYPES = ['WhatsApp', 'Messenger', 'Facebook', 'Instagram', 'Daraz', 'Web', 'Contacts', 'Direct', 'Not recorded'];
 const CASH_STATUSES  = ['Pending', 'Received', 'Refund'];
 const ROLES          = ['Admin', 'Staff'];
 const PER_PAGE       = 50;
@@ -388,6 +388,7 @@ function icon(string $name): string
         'return'   => 'M9 14l-5-5 5-5 M4 9h11a5 5 0 0 1 0 10h-3',
         'x'        => 'M6 6l12 12 M18 6L6 18',
         'calendar' => 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
+        'globe'    => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9 M12 3c-2.5 2.5-3.5 5.5-3.5 9s1 6.5 3.5 9',
         'eye'      => 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     ];
     return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
@@ -414,6 +415,7 @@ function referral_icon(string $type): string
         'WhatsApp'                           => 'whatsapp',
         'Messenger', 'Facebook', 'Instagram' => 'messenger',
         'Daraz'                              => 'sales',
+        'Web'                                => 'globe',
         default                              => 'direct',
     });
 }
